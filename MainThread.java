@@ -70,37 +70,32 @@ public final class MainThread extends Thread {
     running = true;
 
     while(running) {
+        // Interrupts are pended before the line's cycles are executed, so an
+        // ISR observes the VDP line counter (VCounter) on the line the
+        // interrupt belongs to (SMSVDPTest RunTest31/33): the frame interrupt
+        // fires at the start of line 193, and the line interrupt fires when
+        // the line counter matches R10. R10 = $FF disables the line interrupt.
+
+        if(vdp.scanline == 193) {
+            vdp.status |= 0x80;   // Enable frame interrupt pending flag in vdp
+            if((vdp.regs[1] & 0x20) != 0) // Frame interrupt (V-Blank)
+                z80.setIRQ();
+        }
+
+        // Line interrupt (H-Blank): fires when the VDP line counter matches R10
+        if((vdp.regs[0] & 0x10) != 0 && vdp.regs[10] != 0xFF && vdp.scanline == vdp.regs[10]) {
+            z80.setIRQ();
+        }
+
         if(vdp.scanline < 192) {
             z80.execute(219);
-
-        	if(--vdp.hintcounter < 0) {  // Line interrupt
-        		if((vdp.regs[0] & 0x10) != 0)
-            	    z80.setIRQ();
-        	    vdp.hintcounter = vdp.regs[10];
-            }
-
             if(drawframe == 0) vdp.renderLine();
-         	z80.execute(9);
-        }
-        
-        else if(vdp.scanline == 193) {
-            vdp.regs[9] = vdp.vscroll_buf;  // updates V Scroll register with buffered value
-            z80.execute(219);
-
-            vdp.status |= 0x80;   // Enable frame interrupt pending flag in vdp
-            vdp.hintcounter = vdp.regs[10];
-
-       	  	if((vdp.regs[01] & 0x20) != 0) { // Frame interrupt
-       	  		z80.setIRQ();
-       	  	}
-
-       	  	z80.execute(9);
+            z80.execute(9);
         }
         else {   // Vblank
-          z80.execute(228);
+            z80.execute(228);
         }
-        if(vdp.scanline++ == 262) {
-        	vdp.regs[9] = vdp.vscroll_buf;  // updates V Scroll register
+        if(vdp.scanline++ == 261) {
         	vdp.scanline = 0;
 
         	if(++ram_save_frames >= 300) { // flush battery-backed RAM to disk every ~5 seconds

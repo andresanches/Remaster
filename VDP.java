@@ -103,8 +103,7 @@ public final class VDP {
   }
   
   public final void register_write(int reg, int val) {
-  	if(reg == 9) vscroll_buf = val; // register 9 will be updated at the end of the active frame put value in buffer
-  	else regs[reg] = val & 0xFF;
+  	regs[reg] = val & 0xFF;
   }
   
   public void dumpMemory() {
@@ -192,10 +191,11 @@ public final class VDP {
   		finescrollH = regs[8] & 0x7;
   	}
 
-	if((regs[9] & 0xFF) > 223) regs[9] -= 224; // Vertical scroll wraps past 223
+	int vscroll = regs[9] & 0xFF;
+	if(vscroll > 223) vscroll -= 224; // Vertical scroll wraps past 223
 	
-	int startrow = (regs[9] & 0xF8) >> 3;
-	int finescrollV = regs[9] & 0x7;
+	int startrow = (vscroll & 0xF8) >> 3;
+	int finescrollV = vscroll & 0x7;
 	
 	int i, x; // Column and X pixel position counter
 	int col, row, cramval, p;
