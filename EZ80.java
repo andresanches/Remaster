@@ -6503,7 +6503,7 @@ public final class EZ80 {
 		pc++;
       	break;
      
-      case 0x24:           // INC IXH - 4 cycles *
+      case 0x24:           // INC IXH - 8 cycles *
       	aux = (ix >> 8) & 0xFF;
         if((aux & 0xF)+1 > 0xF) f |= FLAG_HCARRY;
         else f &= ~FLAG_HCARRY;
@@ -6526,11 +6526,11 @@ public final class EZ80 {
         }
 
         f &= ~FLAG_NEG;
-        counter -= 4;
+        counter -= 8;
         pc++;
         break;
 
-      case 0x25:           // DEC IXH - 4 cycles *
+      case 0x25:           // DEC IXH - 8 cycles *
       	aux = (ix >> 8) & 0xFF;
       	if(aux == 0x80) f |= FLAG_PV;
       	else f &= ~FLAG_PV;
@@ -6549,7 +6549,7 @@ public final class EZ80 {
         else f &= ~FLAG_SIGN;
 
         f |= FLAG_NEG;
-        counter -= 4;
+        counter -= 8;
         pc++;
         break;
 
@@ -6600,7 +6600,7 @@ public final class EZ80 {
       	pc++;
       	break;
       	
-      case 0x2C:           // INC IXL - 4 cycles *
+      case 0x2C:           // INC IXL - 8 cycles *
       	aux = ix & 0xFF;
         if((aux & 0xF)+1 > 0xF) f |= FLAG_HCARRY;
         else f &= ~FLAG_HCARRY;
@@ -6623,11 +6623,11 @@ public final class EZ80 {
         }
 
         f &= ~FLAG_NEG;
-        counter -= 4;
+        counter -= 8;
         pc++;
         break;
 
-      case 0x2D:           // DEC IXL - 4 cycles *
+      case 0x2D:           // DEC IXL - 8 cycles *
       	aux = ix & 0xFF;
       	if(aux == 0x80) f |= FLAG_PV;
       	else f &= ~FLAG_PV;
@@ -6646,7 +6646,7 @@ public final class EZ80 {
         else f &= ~FLAG_SIGN;
 
         f |= FLAG_NEG;
-        counter -= 4;
+        counter -= 8;
         pc++;
         break;
 
