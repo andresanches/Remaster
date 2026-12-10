@@ -347,7 +347,7 @@ public final class EZ80 {
         
         a &= 0xFF;
 
-        f &= ~(FLAG_HCARRY | FLAG_NEG | FLAG_SIGN | FLAG_ZERO | FLAG_PV);
+        f &= ~(FLAG_HCARRY | FLAG_NEG);
         counter -= 4;
         pc++;
         break;
@@ -461,13 +461,12 @@ public final class EZ80 {
       		f |= FLAG_CARRY;
       	}
       	else {
-      		a &= 0xFF;
       		f &= ~FLAG_CARRY;
       	}
       	
       	a = (a >> 1) & 0xFF;
 
-        f &= ~(FLAG_HCARRY | FLAG_NEG | FLAG_SIGN | FLAG_ZERO | FLAG_PV);
+        f &= ~(FLAG_HCARRY | FLAG_NEG);
         counter -= 4;
         pc++;
         break;
@@ -570,7 +569,7 @@ public final class EZ80 {
         
         a &= 0xFF;
 
-        f &= ~(FLAG_NEG | FLAG_HCARRY | FLAG_SIGN | FLAG_ZERO | FLAG_PV);
+        f &= ~(FLAG_NEG | FLAG_HCARRY);
         counter -= 4;
         pc++;
       	break;
@@ -684,7 +683,7 @@ public final class EZ80 {
 
         a = (a >> 1) & 0xFF;
 
-        f &= ~(FLAG_NEG | FLAG_HCARRY | FLAG_SIGN | FLAG_ZERO | FLAG_PV);
+        f &= ~(FLAG_NEG | FLAG_HCARRY);
         counter -= 4;
         pc++;
         break;
