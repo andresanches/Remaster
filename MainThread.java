@@ -82,14 +82,12 @@ public final class MainThread extends Thread {
         if((vdp.regs[0] & 0x10) != 0) z80.setIRQ();
       }
 
-      if(vdp.scanline < 192) {
-        z80.execute(219);   // Line cycle
-        if(drawframe == 0) vdp.renderLine();
-        z80.execute(9);   // HBlank cycles
+      if(vdp.scanline < 192 && drawframe == 0) {
+        vdp.renderLine();
       }
-      else {   // Vblank (lines 192-261), 228 cycles each
-        z80.execute(228);
-      }
+
+      z80.execute(228);
+
       if(vdp.scanline++ == 261) {   // full frame = 262 lines x 228 cycles
         vdp.scanline = 0;
 
