@@ -140,7 +140,7 @@ public final class EZ80 {
 
   	if(halt) {
     	halt = false;
-    	pc += 2;
+    	pc += 1;   // HALT is 1 byte and the HALT case leaves pc on it
     }
     
     int temp = r;
@@ -177,7 +177,7 @@ public final class EZ80 {
 
   	if(halt) {
     	halt = false;
-    	pc += 2;
+    	pc += 1;   // HALT is 1 byte and the HALT case leaves pc on it
     }
 
     int temp = r;
@@ -6735,6 +6735,54 @@ public final class EZ80 {
       	pc++;
       	break;
       	
+      case 0x44:           // LD B, IXH - 7 cycles *
+        b = (ix >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x45:           // LD B, IXL - 7 cycles *
+        b = ix & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x4C:           // LD C, IXH - 7 cycles *
+        c = (ix >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x4D:           // LD C, IXL - 7 cycles *
+        c = ix & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x54:           // LD D, IXH - 7 cycles *
+        d = (ix >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x55:           // LD D, IXL - 7 cycles *
+        d = ix & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x5C:           // LD E, IXH - 7 cycles *
+        e = (ix >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x5D:           // LD E, IXL - 7 cycles *
+        e = ix & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x46:           // LD B, (IX+d) - 19 cycles
         b = memory.readbyte((ix + memory.readsigned(pc+1)) & 0xFFFF);
         counter -= 19;
@@ -6759,6 +6807,40 @@ public final class EZ80 {
         pc+=2;
         break;
         
+      case 0x60:           // LD IXH, B - 7 cycles *
+        ix &= 0xFF;
+        ix |= (b & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x61:           // LD IXH, C - 7 cycles *
+        ix &= 0xFF;
+        ix |= (c & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x62:           // LD IXH, D - 7 cycles *
+        ix &= 0xFF;
+        ix |= (d & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x63:           // LD IXH, E - 7 cycles *
+        ix &= 0xFF;
+        ix |= (e & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x65:           // LD IXH, IXL - 7 cycles *
+        ix = ((ix & 0xFF) << 8) | (ix & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x66:           // LD H, (IX+d) - 19 cycles
         h = memory.readbyte((ix + memory.readsigned(pc+1)) & 0xFFFF);
         counter -= 19;
@@ -6772,6 +6854,40 @@ public final class EZ80 {
       	counter -= 7;
       	pc++;
       	break;
+
+      case 0x68:           // LD IXL, B - 7 cycles *
+        ix &= 0xFF00;
+        ix |= (b & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x69:           // LD IXL, C - 7 cycles *
+        ix &= 0xFF00;
+        ix |= (c & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6A:           // LD IXL, D - 7 cycles *
+        ix &= 0xFF00;
+        ix |= (d & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6B:           // LD IXL, E - 7 cycles *
+        ix &= 0xFF00;
+        ix |= (e & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6C:           // LD IXL, IXH - 7 cycles *
+        ix = (ix & 0xFF00) | ((ix >> 8) & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
 
       case 0x6E:           // LD L, (IX+d) - 19 cycles
         l = memory.readbyte((ix + memory.readsigned(pc+1)) & 0xFFFF);
@@ -6846,6 +6962,104 @@ public final class EZ80 {
         pc+=2;
         break;
         
+      case 0x84:           // ADD A, IXH - 7 cycles *
+        aux = (ix >> 8) & 0xFF;
+        if((a & 0xF) + (aux & 0xF) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ (a - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x85:           // ADD A, IXL - 7 cycles *
+        aux = ix & 0xFF;
+        if((a & 0xF) + (aux & 0xF) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ (a - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x8C:           // ADC A, IXH - 7 cycles *
+        aux = (ix >> 8) & 0xFF;
+        if(((a & 0xF) + (aux & 0xF) + (((f & FLAG_CARRY) != 0) ? 1 : 0)) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+        if((f & FLAG_CARRY) != 0) a++;
+
+        if((((a & 0xFF) ^ (a - aux - (f & FLAG_CARRY))) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x8D:           // ADC A, IXL - 7 cycles *
+        aux = ix & 0xFF;
+        if(((a & 0xF) + (aux & 0xF) + (((f & FLAG_CARRY) != 0) ? 1 : 0)) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+        if((f & FLAG_CARRY) != 0) a++;
+
+        if((((a & 0xFF) ^ (a - aux - (f & FLAG_CARRY))) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x86:           // ADD A, (IX+d) - 16 cycles
         aux = memory.readbyte((ix + memory.readsigned(pc+1)) & 0xFFFF);
 
@@ -6899,6 +7113,110 @@ public final class EZ80 {
         pc += 2;
       	break;
       
+      case 0x94:           // SUB IXH - 7 cycles *
+        aux = (ix >> 8) & 0xFF;
+        if((a & 0xF) < (aux & 0xF)) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a + aux) ^ a) & ((a + aux) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) == 0x80) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x95:           // SUB IXL - 7 cycles *
+        aux = ix & 0xFF;
+        if((a & 0xF) < (aux & 0xF)) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a + aux) ^ a) & ((a + aux) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) == 0x80) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x9C:           // SBC A, IXH - 7 cycles *
+        aux = (ix >> 8) & 0xFF;
+        if(((a & 0xF) - (aux & 0xF) - ((f & FLAG_CARRY) != 0 ? 1 : 0)) < 0) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+        if((f & FLAG_CARRY) != 0) a--;
+
+        if((((a + aux + (f & FLAG_CARRY)) ^ a) & ((a + aux + (f & FLAG_CARRY)) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x9D:           // SBC A, IXL - 7 cycles *
+        aux = ix & 0xFF;
+        if(((a & 0xF) - (aux & 0xF) - ((f & FLAG_CARRY) != 0 ? 1 : 0)) < 0) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+        if((f & FLAG_CARRY) != 0) a--;
+
+        if((((a + aux + (f & FLAG_CARRY)) ^ a) & ((a + aux + (f & FLAG_CARRY)) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x96:           // SUB (IX+d) - 19 cycles
       	aux = memory.readbyte((ix + memory.readsigned(pc+1)) & 0xFFFF);
       	
@@ -6952,6 +7270,84 @@ public final class EZ80 {
       	pc += 2;
       	break;
       	
+      case 0xA4:           // AND IXH - 7 cycles *
+        aux = (ix >> 8) & 0xFF;
+        a &= aux;
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if(parity[a & 0xFF] == true) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_NEG | FLAG_CARRY);
+        f |= FLAG_HCARRY;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0xA5:           // AND IXL - 7 cycles *
+        aux = ix & 0xFF;
+        a &= aux;
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if(parity[a & 0xFF] == true) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_NEG | FLAG_CARRY);
+        f |= FLAG_HCARRY;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0xAC:           // XOR IXH - 7 cycles *
+        aux = (ix >> 8) & 0xFF;
+        a ^= aux;
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(parity[a & 0xFF]) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_CARRY | FLAG_NEG | FLAG_HCARRY);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0xAD:           // XOR IXL - 7 cycles *
+        aux = ix & 0xFF;
+        a ^= aux;
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(parity[a & 0xFF]) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_CARRY | FLAG_NEG | FLAG_HCARRY);
+        counter -= 7;
+        pc++;
+        break;
+
       case 0xA6:           // AND (IX+d) - 19 cycles
         a &= memory.readbyte((ix + memory.readsigned(pc+1)) & 0xFFFF);
 
@@ -6988,6 +7384,25 @@ public final class EZ80 {
       	pc += 2;
       	break;
      
+      case 0xB4:           // OR IXH - 7 cycles *
+        aux = (ix >> 8) & 0xFF;
+        a |= aux;
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(parity[a & 0xFF]) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_CARRY | FLAG_NEG | FLAG_HCARRY);
+        counter -= 7;
+        pc++;
+        break;
+
       case 0xB5:           // OR IXL - 7 cycles *
         a |= ix & 0xFF;
         a &= 0xFF;
@@ -7023,6 +7438,54 @@ public final class EZ80 {
         counter -= 19;
         pc += 2;
         break;
+
+      case 0xBC:           // CP IXH - 7 cycles *
+      	aux = (ix >> 8) & 0xFF;
+      	if(((a & 0xF) - (aux & 0xF)) < 0) f |= FLAG_HCARRY;
+      	else f &= ~FLAG_HCARRY;
+      	aux = (a & 0xFF) - aux;
+
+      	if(aux < 0) f |= FLAG_CARRY;
+      	else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ ((a & 0xFF) - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+      	aux = aux & 0xFF;
+
+      	if((aux & 0x80) == 0x80) f |= FLAG_SIGN;
+      	else f &= ~FLAG_SIGN;
+      	if(aux == 0) f |= FLAG_ZERO;
+      	else f &= ~FLAG_ZERO;
+
+      	f |= FLAG_NEG;
+      	counter -= 7;
+      	pc++;
+      	break;
+
+      case 0xBD:           // CP IXL - 7 cycles *
+      	aux = ix & 0xFF;
+      	if(((a & 0xF) - (aux & 0xF)) < 0) f |= FLAG_HCARRY;
+      	else f &= ~FLAG_HCARRY;
+      	aux = (a & 0xFF) - aux;
+
+      	if(aux < 0) f |= FLAG_CARRY;
+      	else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ ((a & 0xFF) - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+      	aux = aux & 0xFF;
+
+      	if((aux & 0x80) == 0x80) f |= FLAG_SIGN;
+      	else f &= ~FLAG_SIGN;
+      	if(aux == 0) f |= FLAG_ZERO;
+      	else f &= ~FLAG_ZERO;
+
+      	f |= FLAG_NEG;
+      	counter -= 7;
+      	pc++;
+      	break;
 
       case 0xBE:           // CP (IX+d) - 19 cycles
       	aux = memory.readbyte((ix + memory.readsigned(pc+1)) & 0xFFFF);
@@ -8452,6 +8915,54 @@ public final class EZ80 {
       	pc++;
       	break;
       	
+      case 0x44:           // LD B, IYH - 7 cycles *
+        b = (iy >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x45:           // LD B, IYL - 7 cycles *
+        b = iy & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x4C:           // LD C, IYH - 7 cycles *
+        c = (iy >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x4D:           // LD C, IYL - 7 cycles *
+        c = iy & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x54:           // LD D, IYH - 7 cycles *
+        d = (iy >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x55:           // LD D, IYL - 7 cycles *
+        d = iy & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x5C:           // LD E, IYH - 7 cycles *
+        e = (iy >> 8) & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x5D:           // LD E, IYL - 7 cycles *
+        e = iy & 0xFF;
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x46:           // LD B, (IY+d) - 19 cycles
         b = memory.readbyte((iy + memory.readsigned(pc+1)) & 0xFFFF);
         counter -= 19;
@@ -8476,6 +8987,40 @@ public final class EZ80 {
         pc+=2;
         break;
         
+      case 0x60:           // LD IYH, B - 7 cycles *
+        iy &= 0xFF;
+        iy |= (b & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x61:           // LD IYH, C - 7 cycles *
+        iy &= 0xFF;
+        iy |= (c & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x62:           // LD IYH, D - 7 cycles *
+        iy &= 0xFF;
+        iy |= (d & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x63:           // LD IYH, E - 7 cycles *
+        iy &= 0xFF;
+        iy |= (e & 0xFF) << 8;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x65:           // LD IYH, IYL - 7 cycles *
+        iy = ((iy & 0xFF) << 8) | (iy & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x66:           // LD H, (IY+d) - 19 cycles
         h = memory.readbyte((iy + memory.readsigned(pc+1)) & 0xFFFF);
         counter -= 19;
@@ -8489,6 +9034,40 @@ public final class EZ80 {
       	counter -= 7;
       	pc++;
       	break;
+
+      case 0x68:           // LD IYL, B - 7 cycles *
+        iy &= 0xFF00;
+        iy |= (b & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x69:           // LD IYL, C - 7 cycles *
+        iy &= 0xFF00;
+        iy |= (c & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6A:           // LD IYL, D - 7 cycles *
+        iy &= 0xFF00;
+        iy |= (d & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6B:           // LD IYL, E - 7 cycles *
+        iy &= 0xFF00;
+        iy |= (e & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6C:           // LD IYL, IYH - 7 cycles *
+        iy = (iy & 0xFF00) | ((iy >> 8) & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
 
       case 0x6E:           // LD L, (IY+d) - 19 cycles
         l = memory.readbyte((iy + memory.readsigned(pc+1)) & 0xFFFF);
@@ -8563,6 +9142,104 @@ public final class EZ80 {
         pc+=2;
         break;
         
+      case 0x84:           // ADD A, IYH - 7 cycles *
+        aux = (iy >> 8) & 0xFF;
+        if((a & 0xF) + (aux & 0xF) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ (a - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x85:           // ADD A, IYL - 7 cycles *
+        aux = iy & 0xFF;
+        if((a & 0xF) + (aux & 0xF) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ (a - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x8C:           // ADC A, IYH - 7 cycles *
+        aux = (iy >> 8) & 0xFF;
+        if(((a & 0xF) + (aux & 0xF) + (((f & FLAG_CARRY) != 0) ? 1 : 0)) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+        if((f & FLAG_CARRY) != 0) a++;
+
+        if((((a & 0xFF) ^ (a - aux - (f & FLAG_CARRY))) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x8D:           // ADC A, IYL - 7 cycles *
+        aux = iy & 0xFF;
+        if(((a & 0xF) + (aux & 0xF) + (((f & FLAG_CARRY) != 0) ? 1 : 0)) > 0xF) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a += aux;
+        if((f & FLAG_CARRY) != 0) a++;
+
+        if((((a & 0xFF) ^ (a - aux - (f & FLAG_CARRY))) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a > 0xFF) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        f &= ~FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x86:           // ADD A, (IY+d) - 16 cycles
         aux = memory.readbyte((iy + memory.readsigned(pc+1)) & 0xFFFF);
 
@@ -8616,6 +9293,110 @@ public final class EZ80 {
         pc += 2;
       	break;
       
+      case 0x94:           // SUB IYH - 7 cycles *
+        aux = (iy >> 8) & 0xFF;
+        if((a & 0xF) < (aux & 0xF)) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a + aux) ^ a) & ((a + aux) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) == 0x80) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x95:           // SUB IYL - 7 cycles *
+        aux = iy & 0xFF;
+        if((a & 0xF) < (aux & 0xF)) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        if((((a + aux) ^ a) & ((a + aux) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        a &= 0xFF;
+
+        if((a & 0x80) == 0x80) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x9C:           // SBC A, IYH - 7 cycles *
+        aux = (iy >> 8) & 0xFF;
+        if(((a & 0xF) - (aux & 0xF) - ((f & FLAG_CARRY) != 0 ? 1 : 0)) < 0) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+        if((f & FLAG_CARRY) != 0) a--;
+
+        if((((a + aux + (f & FLAG_CARRY)) ^ a) & ((a + aux + (f & FLAG_CARRY)) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x9D:           // SBC A, IYL - 7 cycles *
+        aux = iy & 0xFF;
+        if(((a & 0xF) - (aux & 0xF) - ((f & FLAG_CARRY) != 0 ? 1 : 0)) < 0) f |= FLAG_HCARRY;
+        else f &= ~FLAG_HCARRY;
+
+        a -= aux;
+        if((f & FLAG_CARRY) != 0) a--;
+
+        if((((a + aux + (f & FLAG_CARRY)) ^ a) & ((a + aux + (f & FLAG_CARRY)) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+        if(a < 0) f |= FLAG_CARRY;
+        else f &= ~FLAG_CARRY;
+
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        f |= FLAG_NEG;
+
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x96:           // SUB (IY+d) - 19 cycles
       	aux = memory.readbyte((iy + memory.readsigned(pc+1)) & 0xFFFF);
       	
@@ -8669,6 +9450,84 @@ public final class EZ80 {
       	pc += 2;
       	break;
       	
+      case 0xA4:           // AND IYH - 7 cycles *
+        aux = (iy >> 8) & 0xFF;
+        a &= aux;
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if(parity[a & 0xFF] == true) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_NEG | FLAG_CARRY);
+        f |= FLAG_HCARRY;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0xA5:           // AND IYL - 7 cycles *
+        aux = iy & 0xFF;
+        a &= aux;
+        a &= 0xFF;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if(parity[a & 0xFF] == true) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_NEG | FLAG_CARRY);
+        f |= FLAG_HCARRY;
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0xAC:           // XOR IYH - 7 cycles *
+        aux = (iy >> 8) & 0xFF;
+        a ^= aux;
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(parity[a & 0xFF]) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_CARRY | FLAG_NEG | FLAG_HCARRY);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0xAD:           // XOR IYL - 7 cycles *
+        aux = iy & 0xFF;
+        a ^= aux;
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(parity[a & 0xFF]) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_CARRY | FLAG_NEG | FLAG_HCARRY);
+        counter -= 7;
+        pc++;
+        break;
+
       case 0xA6:           // AND (IY+d) - 19 cycles
         a &= memory.readbyte((iy + memory.readsigned(pc+1)) & 0xFFFF);
 
@@ -8705,6 +9564,25 @@ public final class EZ80 {
       	pc += 2;
       	break;
      
+      case 0xB4:           // OR IYH - 7 cycles *
+        aux = (iy >> 8) & 0xFF;
+        a |= aux;
+        a &= 0xFF;
+
+        if(a == 0) f |= FLAG_ZERO;
+        else f &= ~FLAG_ZERO;
+
+        if((a & 0x80) != 0) f |= FLAG_SIGN;
+        else f &= ~FLAG_SIGN;
+
+        if(parity[a & 0xFF]) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+        f &= ~(FLAG_CARRY | FLAG_NEG | FLAG_HCARRY);
+        counter -= 7;
+        pc++;
+        break;
+
       case 0xB5:           // OR IYL - 7 cycles *
         a |= iy & 0xFF;
         a &= 0xFF;
@@ -8740,6 +9618,54 @@ public final class EZ80 {
         counter -= 19;
         pc += 2;
         break;
+
+      case 0xBC:           // CP IYH - 7 cycles *
+      	aux = (iy >> 8) & 0xFF;
+      	if(((a & 0xF) - (aux & 0xF)) < 0) f |= FLAG_HCARRY;
+      	else f &= ~FLAG_HCARRY;
+      	aux = (a & 0xFF) - aux;
+
+      	if(aux < 0) f |= FLAG_CARRY;
+      	else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ ((a & 0xFF) - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+      	aux = aux & 0xFF;
+
+      	if((aux & 0x80) == 0x80) f |= FLAG_SIGN;
+      	else f &= ~FLAG_SIGN;
+      	if(aux == 0) f |= FLAG_ZERO;
+      	else f &= ~FLAG_ZERO;
+
+      	f |= FLAG_NEG;
+      	counter -= 7;
+      	pc++;
+      	break;
+
+      case 0xBD:           // CP IYL - 7 cycles *
+      	aux = iy & 0xFF;
+      	if(((a & 0xF) - (aux & 0xF)) < 0) f |= FLAG_HCARRY;
+      	else f &= ~FLAG_HCARRY;
+      	aux = (a & 0xFF) - aux;
+
+      	if(aux < 0) f |= FLAG_CARRY;
+      	else f &= ~FLAG_CARRY;
+
+        if((((a & 0xFF) ^ ((a & 0xFF) - aux)) & ((a & 0xFF) ^ aux) & 0x80) != 0) f |= FLAG_PV;
+        else f &= ~FLAG_PV;
+
+      	aux = aux & 0xFF;
+
+      	if((aux & 0x80) == 0x80) f |= FLAG_SIGN;
+      	else f &= ~FLAG_SIGN;
+      	if(aux == 0) f |= FLAG_ZERO;
+      	else f &= ~FLAG_ZERO;
+
+      	f |= FLAG_NEG;
+      	counter -= 7;
+      	pc++;
+      	break;
 
       case 0xBE:           // CP (IY+d) - 19 cycles
       	aux = memory.readbyte((iy + memory.readsigned(pc+1)) & 0xFFFF);
