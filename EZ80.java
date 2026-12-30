@@ -6735,6 +6735,151 @@ public final class EZ80 {
       	pc++;
       	break;
       	
+      case 0x40:           // LD B, B - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x41:           // LD B, C - 4 cycles
+        b = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x42:           // LD B, D - 4 cycles
+        b = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x43:           // LD B, E - 4 cycles
+        b = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x47:           // LD B, A - 4 cycles
+        b = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x48:           // LD C, B - 4 cycles
+        c = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x49:           // LD C, C - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x4A:           // LD C, D - 4 cycles
+        c = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x4B:           // LD C, E - 4 cycles
+        c = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x4F:           // LD C, A - 4 cycles
+        c = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x50:           // LD D, B - 4 cycles
+        d = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x51:           // LD D, C - 4 cycles
+        d = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x52:           // LD D, D - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x53:           // LD D, E - 4 cycles
+        d = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x57:           // LD D, A - 4 cycles
+        d = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x58:           // LD E, B - 4 cycles
+        e = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x59:           // LD E, C - 4 cycles
+        e = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x5A:           // LD E, D - 4 cycles
+        e = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x5B:           // LD E, E - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x5F:           // LD E, A - 4 cycles
+        e = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x78:           // LD A, B - 4 cycles
+        a = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x79:           // LD A, C - 4 cycles
+        a = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x7A:           // LD A, D - 4 cycles
+        a = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x7B:           // LD A, E - 4 cycles
+        a = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x7F:           // LD A, A - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
       case 0x44:           // LD B, IXH - 7 cycles *
         b = (ix >> 8) & 0xFF;
         counter -= 7;
@@ -6835,6 +6980,11 @@ public final class EZ80 {
         pc++;
         break;
 
+      case 0x64:           // LD IXH, IXH - 7 cycles *
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x65:           // LD IXH, IXL - 7 cycles *
         ix = ((ix & 0xFF) << 8) | (ix & 0xFF);
         counter -= 7;
@@ -6885,6 +7035,11 @@ public final class EZ80 {
 
       case 0x6C:           // LD IXL, IXH - 7 cycles *
         ix = (ix & 0xFF00) | ((ix >> 8) & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6D:           // LD IXL, IXL - 7 cycles *
         counter -= 7;
         pc++;
         break;
@@ -8915,6 +9070,151 @@ public final class EZ80 {
       	pc++;
       	break;
       	
+      case 0x40:           // LD B, B - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x41:           // LD B, C - 4 cycles
+        b = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x42:           // LD B, D - 4 cycles
+        b = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x43:           // LD B, E - 4 cycles
+        b = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x47:           // LD B, A - 4 cycles
+        b = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x48:           // LD C, B - 4 cycles
+        c = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x49:           // LD C, C - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x4A:           // LD C, D - 4 cycles
+        c = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x4B:           // LD C, E - 4 cycles
+        c = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x4F:           // LD C, A - 4 cycles
+        c = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x50:           // LD D, B - 4 cycles
+        d = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x51:           // LD D, C - 4 cycles
+        d = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x52:           // LD D, D - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x53:           // LD D, E - 4 cycles
+        d = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x57:           // LD D, A - 4 cycles
+        d = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x58:           // LD E, B - 4 cycles
+        e = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x59:           // LD E, C - 4 cycles
+        e = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x5A:           // LD E, D - 4 cycles
+        e = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x5B:           // LD E, E - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x5F:           // LD E, A - 4 cycles
+        e = a;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x78:           // LD A, B - 4 cycles
+        a = b;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x79:           // LD A, C - 4 cycles
+        a = c;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x7A:           // LD A, D - 4 cycles
+        a = d;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x7B:           // LD A, E - 4 cycles
+        a = e;
+        counter -= 4;
+        pc++;
+        break;
+
+      case 0x7F:           // LD A, A - 4 cycles
+        counter -= 4;
+        pc++;
+        break;
+
       case 0x44:           // LD B, IYH - 7 cycles *
         b = (iy >> 8) & 0xFF;
         counter -= 7;
@@ -9015,6 +9315,11 @@ public final class EZ80 {
         pc++;
         break;
 
+      case 0x64:           // LD IYH, IYH - 7 cycles *
+        counter -= 7;
+        pc++;
+        break;
+
       case 0x65:           // LD IYH, IYL - 7 cycles *
         iy = ((iy & 0xFF) << 8) | (iy & 0xFF);
         counter -= 7;
@@ -9065,6 +9370,11 @@ public final class EZ80 {
 
       case 0x6C:           // LD IYL, IYH - 7 cycles *
         iy = (iy & 0xFF00) | ((iy >> 8) & 0xFF);
+        counter -= 7;
+        pc++;
+        break;
+
+      case 0x6D:           // LD IYL, IYL - 7 cycles *
         counter -= 7;
         pc++;
         break;
