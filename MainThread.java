@@ -87,6 +87,7 @@ public final class MainThread extends Thread {
       }
 
       z80.execute(228);
+      psg.frameCycles += 228;   // PSG write events are timestamped against this
 
       if(vdp.scanline++ == 261) {   // full frame = 262 lines x 228 cycles
         vdp.scanline = 0;
@@ -123,6 +124,8 @@ public final class MainThread extends Thread {
 
         if(audioCounter == 0) psg.output();
         audioCounter = (audioCounter + 1) % currentSpeed;
+        psg.frameCycles = 0;
+        psg.clearEvents();   // drops the writes of frameskipped frames
         sync();
       }
     }

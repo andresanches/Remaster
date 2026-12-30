@@ -3,14 +3,22 @@ import java.io.*;
 
 public final class PSG {
 	int regs0, regs1, regs2, regs3;                 // channel data
-	int vol0, vol1, vol2, vol3;                     // channel volume
+	int vol0, vol1, vol2, vol3;                     // channel volume (level: 0 = mute, 15 = max)
 	int polarity0, polarity1, polarity2, polarity3; // output polarity of each channel (1 or -1)
 	int counter0, counter1, counter2, counter3;     // clock counter for each channel
 	int noise_sr = 0x8000;                          // noise generator shift register (16-bit LFSR)
+	int nbit = 0;                                   // noise counter output bit (LFSR shifts on its 0->1 edge)
 	int[] noise_freq = {0x10, 0x20, 0x40};          // noise counter reset values for the three fixed shift rates
 	int clock = 3579545 / 16;                       // clock frequency (NTSC only)
 	int tick  = (clock / 60) / 735;                 // how many ticks in a frame
 	int current;                                    // currently latched channel
+
+	// PSG writes are recorded as (z80 cycle, value) events and applied in time order by output()
+	// Fast write streams (1-bit PCM speech in After Burner) need this.
+	public int frameCycles = 0;                        // z80 cycles elapsed in the current frame
+	int[] eventCycles = new int[4096];
+	int[] eventValue = new int[4096];
+	int numEvents = 0;
 
 	AudioFormat format;
 	SourceDataLine line;
@@ -19,6 +27,7 @@ public final class PSG {
     int sampleRate = 44100; // 44.1 KHz for sampling rate
     int bufferLength = 735; // Length is sampleRate / Frames_per_second (60 for NTSC)
     int bufsiz;
+    public java.io.OutputStream recOut = null; // DIAG: record generated audio buffers to a file
 	public boolean enabled, chan0, chan1, chan2, chan3; // Enabled/disabled flags for sound and channels
 	
 	public PSG() {
@@ -50,6 +59,9 @@ public final class PSG {
 		vol0 = 0; vol1 = 0; vol2 = 0; vol3 = 0;
 		regs0 = 0; regs1 = 0; regs2 = 0; regs3 = 0;
 		noise_sr = 0x8000;
+		nbit = 0;
+		numEvents = 0;
+		frameCycles = 0;
 	}
 
 	public void toggleEnabled() {
@@ -81,14 +93,35 @@ public final class PSG {
 
 		noise_sr = in.readInt();
 		current = in.readUnsignedByte();
+		nbit = 0;   // not part of the save format; noise phase restarts here
+	}
+	
+	public void clearEvents() { // drop pending writes of a frameskipped frame
+		numEvents = 0;
 	}
 	
 	/* public final void write(int value)
-	 *   Handles data write to PSG ports at address $7F and mirrored at $7E
+	 *   Handles data write to PSG ports at address $7F and mirrored at $7E.
+	 *   The write is queued as an event and applied by output() at the exact
+	 *   cycle it happened, so write bursts inside a frame are not lost.
 	 */
 	public final void write(int value) {
-		if(!enabled) return;
+		if(!enabled && recOut == null) return;
 		
+		if(numEvents == eventCycles.length) { // grow the event queue if a frame is heavier than expected
+			int[] cyc = new int[eventCycles.length * 2];
+			int[] val = new int[eventValue.length * 2];
+			System.arraycopy(eventCycles, 0, cyc, 0, numEvents);
+			System.arraycopy(eventValue, 0, val, 0, numEvents);
+			eventCycles = cyc; eventValue = val;
+		}
+		eventCycles[numEvents] = frameCycles; eventValue[numEvents] = value; numEvents++;
+	}
+	
+	/* private final void apply(int value)
+	 *   Decodes one PSG write into the register state.
+	 */
+	private final void apply(int value) {
 		if((value & 0x80) != 0) {
 			current = (value >> 4) & 0x7;
 			switch(current) {
@@ -157,52 +190,98 @@ public final class PSG {
 	}
 	
 	/* public final void output()
-	 *   Outputs audio data to speakers.
+	 *   Outputs audio data to speakers. The PSG state is stepped one PSG
+	 *   clock at a time (16 z80 cycles) across the whole frame, applying
+	 *   queued writes at their exact cycle and emitting one 44.1 kHz sample
+	 *   every ~5.08 PSG clocks.
 	 */
 	public final void output() {
-		if(!enabled) return;
+		if(!enabled && recOut == null) return;
 		
-		for(int i=0; i < bufferLength; i++) {
-			// channel 0 - square wave generator
-			buffer[i] = 0;
+		int psgClocks = (262 * 228) / 16;   // PSG clocks in a full frame (3733)
+		int ev = 0;                         // next unapplied write event
+		int sample = 0;                     // next audio sample to fill
+		int sum;
+		
+		for(int k = 0; k <= psgClocks; k++) {
+			int cyc = k << 4;               // z80 cycle this PSG clock falls in
+			while(ev < numEvents && eventCycles[ev] <= cyc) { apply(eventValue[ev]); ev++; }
+			
+			// channels 0-2 - square wave generators. A register value of 0 or
+			// 1 holds the output at +1 (DC) instead of toggling: that is how
+			// the chip plays 1-bit PCM, modulating the volume per sample.
 			if(chan0) {
-				buffer[i] = (byte)(vol0 * polarity0);
-				counter0 -= tick;
-				if(counter0 <= 0) { counter0 += regs0 & 0x3FF; polarity0 = (polarity0 == 1 ? -1 : 1); }
+				int p = regs0 & 0x3FF;
+				if(p > 1) {
+					counter0 -= 1;
+					if(counter0 <= 0) { counter0 += p; polarity0 = -polarity0; }
+				}
+				else polarity0 = 1;
 			}
 			
-			// channel 1 - square wave generator
 			if(chan1) {
-				buffer[i] += (byte)(vol1 * polarity1);
-				counter1 -= tick;
-				if(counter1 <= 0) { counter1 += regs1 & 0x3FF; polarity1 = (polarity1 == 1 ? -1 : 1); }
+				int p = regs1 & 0x3FF;
+				if(p > 1) {
+					counter1 -= 1;
+					if(counter1 <= 0) { counter1 += p; polarity1 = -polarity1; }
+				}
+				else polarity1 = 1;
 			}
 			
-			// channel 2 - square wave generator
 			if(chan2) {
-				buffer[i] += (byte)(vol2 * polarity2);
-				counter2 -= tick;
-				if(counter2 <= 0) { counter2 += regs2 & 0x3FF; polarity2 = (polarity2 == 1 ? -1 : 1); }
+				int p = regs2 & 0x3FF;
+				if(p > 1) {
+					counter2 -= 1;
+					if(counter2 <= 0) { counter2 += p; polarity2 = -polarity2; }
+				}
+				else polarity2 = 1;
 			}
 			
-			// channel 3 - periodic/white noise generator
+			// channel 3 - periodic/white noise generator. The LFSR shifts only
+			// on the 0->1 edge of the noise counter output bit, i.e. once every
+			// two counter hits.
 			if(chan3) {
-				buffer[i] += (byte)(vol3 * polarity3);
-				counter3 -= tick;
+				counter3 -= 1;
 				if(counter3 <= 0) {
 					counter3 += ((regs3 & 0x3) == 0x3) ? (regs2 & 0x3FF) << 1 : noise_freq[regs3 & 0x3] << 1;
-					int feedback = ((regs3 & 0x4) != 0) ? (noise_sr & 1) ^ ((noise_sr >> 3) & 1) : (noise_sr & 1);
-					noise_sr = (noise_sr >> 1) | (feedback << 15);
-					polarity3 = ((noise_sr & 1) == 1) ? 1 : -1;
+					nbit ^= 1;
+					if(nbit != 0) {
+						int feedback = ((regs3 & 0x4) != 0) ? (noise_sr & 1) ^ ((noise_sr >> 3) & 1) : (noise_sr & 1);
+						noise_sr = (noise_sr >> 1) | (feedback << 15);
+						polarity3 = ((noise_sr & 1) == 1) ? 1 : -1;
+					}
 				}
+			}
+			
+			while(sample < bufferLength && sample < ((k + 1) * bufferLength) / psgClocks) {
+				sum = 0;
+				if(chan0) sum += vol0 * polarity0;
+				if(chan1) sum += vol1 * polarity1;
+				if(chan2) sum += vol2 * polarity2;
+				if(chan3) sum += vol3 * polarity3;
+				buffer[sample++] = (byte) sum;
 			}
 		}
 		
-		try {
-			line.write(buffer, 0, bufferLength); // output data to speakers
-		} catch(RuntimeException e) {
-			enabled = false;
-			System.out.println("PSG ERROR: audio line failed, sound is disabled");
+		while(sample < bufferLength) {   // leftover samples from the last clocks
+			sum = 0;
+			if(chan0) sum += vol0 * polarity0;
+			if(chan1) sum += vol1 * polarity1;
+			if(chan2) sum += vol2 * polarity2;
+			if(chan3) sum += vol3 * polarity3;
+			buffer[sample++] = (byte) sum;
+		}
+		
+		if(recOut != null) {
+			try { recOut.write(buffer); } catch(IOException e) {}
+		}
+		if(enabled) {
+			try {
+				line.write(buffer, 0, bufferLength); // output data to speakers
+			} catch(RuntimeException e) {
+				enabled = false;
+				System.out.println("PSG ERROR: audio line failed, sound is disabled");
+			}
 		}
 	}
 }
