@@ -136,7 +136,8 @@ public final class Remaster extends Frame {
 
     mainloop = new MainThread(screen, cart, memory, vdp, psg, ports, joy, z80, debugger, vramviewer, cramviewer);
     mainloop.SMS_reset();
-    
+
+    mainloop.startDelayMs = 500;   // breather after a ROM load, before emulation starts
     mainloop.start();
   }
 

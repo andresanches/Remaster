@@ -16,6 +16,11 @@ public final class MainThread extends Thread {
 
   boolean running;
 
+  // When > 0, run() waits this many milliseconds before the first frame.
+  // Set on ROM open so the window settles before the emulation starts;
+  // pause/resume and state restores leave it at 0.
+  int startDelayMs = 0;
+
   public MainThread(Screen screen, Cartridge cart, MemoryManager memory, VDP vdp, PSG psg, Ports ports, Joystick joy, EZ80 z80, Debugger debugger, VRAMViewer vramviewer, CRAMViewer cramviewer) {
     this.cart = cart;
     this.memory = memory;
@@ -63,6 +68,12 @@ public final class MainThread extends Thread {
 
   public final void run() {
     System.out.println("EMULATOR: Starting main thread.");
+
+    if(startDelayMs > 0) {
+      System.out.println("EMULATOR: Waiting " + startDelayMs + " ms before the first frame.");
+      try { sleep(startDelayMs); } catch(InterruptedException e) {}
+      startDelayMs = 0;
+    }
 
     frameClock.reset();
 
