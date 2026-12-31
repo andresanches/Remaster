@@ -923,6 +923,11 @@ public final class EZ80 {
       	a = (~a) & 0xFF;
 
       	f |= (FLAG_NEG | FLAG_HCARRY);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((a & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((a & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
       	counter -= 4;
       	pc++;
       	break;
@@ -8343,7 +8348,8 @@ public final class EZ80 {
         break;
 
       case 0xA0:           // LDI - 16 cycles
-      	memory.writebyte((d << 8) | e, memory.readbyte((h << 8) | l));
+      	aux = memory.readbyte((h << 8) | l);
+      	memory.writebyte((d << 8) | e, aux);
 
       	e++;                          // increment DE
       	if(e > 0xFF) {
@@ -8364,6 +8370,11 @@ public final class EZ80 {
       	else f &= ~FLAG_PV;
       	
       	f &= ~(FLAG_NEG | FLAG_HCARRY);
+      	// Undocumented F3/F5: n = (transferred byte + A); F3 = n.3, F5 = n.1
+      	if(((aux + a) & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if(((aux + a) & 0x02) != 0) f |= 0x20;
+      	else f &= ~0x20;
       	
       	counter -= 16;
       	pc++;
@@ -8451,7 +8462,8 @@ public final class EZ80 {
       	break;
       
       case 0xA8:           // LDD - 16 cycles
-      	memory.writebyte((d << 8) | e, memory.readbyte((h << 8) | l));
+      	aux = memory.readbyte((h << 8) | l);
+      	memory.writebyte((d << 8) | e, aux);
 
       	e--;                          // decrement DE
       	if(e < 0) {
@@ -8472,6 +8484,11 @@ public final class EZ80 {
       	else f &= ~FLAG_PV;
       	
       	f &= ~(FLAG_NEG | FLAG_HCARRY);
+      	// Undocumented F3/F5: n = (transferred byte + A); F3 = n.3, F5 = n.1
+      	if(((aux + a) & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if(((aux + a) & 0x02) != 0) f |= 0x20;
+      	else f &= ~0x20;
       	
       	counter -= 16;
       	pc++;
@@ -8528,7 +8545,8 @@ public final class EZ80 {
 
       case 0xB0:           // LDIR - 21/16 cycles
       	//System.out.println("LDIR: BC=" + Integer.toHexString((b << 8) | c).toUpperCase() + " DE=" + Integer.toHexString((d << 8) | e).toUpperCase() + " HL=" + Integer.toHexString((h << 8) | l).toUpperCase() + " (DE)=" + memory.readbyte((d << 8) | e) + " (HL)=" + memory.readbyte(((h << 8) | l)));
-      	memory.writebyte((d << 8) | e, memory.readbyte((h << 8) | l));
+      	aux = memory.readbyte((h << 8) | l);
+      	memory.writebyte((d << 8) | e, aux);
 
       	e++;                          // increment DE
       	if(e > 0xFF) {
@@ -8557,6 +8575,11 @@ public final class EZ80 {
         }
         
         f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: n = (transferred byte + A); F3 = n.3, F5 = n.1
+      	if(((aux + a) & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if(((aux + a) & 0x02) != 0) f |= 0x20;
+      	else f &= ~0x20;
         
       	//System.out.println("      BC=" + Integer.toHexString((b << 8) | c).toUpperCase() + " DE=" + Integer.toHexString((d << 8) | e).toUpperCase() + " HL=" + Integer.toHexString((h << 8) | l).toUpperCase() + " (DE)=" + memory.readbyte(((d << 8) | e) - 1) + " (HL)=" + memory.readbyte(((h << 8) | l) - 1));
         break;
@@ -8644,7 +8667,8 @@ public final class EZ80 {
         break;
       
       case 0xB8:           // LDDR - 21/16 cycles
-      	memory.writebyte((d << 8) | e, memory.readbyte((h << 8) | l));
+      	aux = memory.readbyte((h << 8) | l);
+      	memory.writebyte((d << 8) | e, aux);
 
       	e--;                          // decrement DE
       	if(e < 0) {
@@ -8673,6 +8697,11 @@ public final class EZ80 {
         }
       	
       	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: n = (transferred byte + A); F3 = n.3, F5 = n.1
+      	if(((aux + a) & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if(((aux + a) & 0x02) != 0) f |= 0x20;
+      	else f &= ~0x20;
       	break;
 
       case 0xB9:           // CPDR - 21/16 cycles
@@ -10088,6 +10117,11 @@ public final class EZ80 {
           	else f &= ~FLAG_ZERO;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;
           	break;
@@ -10112,6 +10146,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
             pc++;
           	break;
@@ -10139,6 +10178,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;
           	break;
@@ -10164,6 +10208,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;
           	break;
@@ -10187,6 +10236,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
 
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;      		
           	break;
@@ -10213,6 +10267,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
 
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;      		
           	break;
@@ -10237,6 +10296,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
 
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;      		
           	break;
@@ -10256,6 +10320,11 @@ public final class EZ80 {
             else f &= ~FLAG_PV;
             
             f &= ~(FLAG_SIGN | FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
             counter -= 23;
             pc++;
           	break;
@@ -10545,6 +10614,11 @@ public final class EZ80 {
           	else f &= ~FLAG_ZERO;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;
           	break;
@@ -10569,6 +10643,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
             pc++;
           	break;
@@ -10596,6 +10675,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;
           	break;
@@ -10621,6 +10705,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
           	
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;
           	break;
@@ -10644,6 +10733,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
 
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;      		
           	break;
@@ -10670,6 +10764,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
 
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;      		
           	break;
@@ -10694,6 +10793,11 @@ public final class EZ80 {
           	else f &= ~FLAG_PV;
 
           	f &= ~(FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
           	counter -= 23;
           	pc++;      		
           	break;
@@ -10713,6 +10817,11 @@ public final class EZ80 {
             else f &= ~FLAG_PV;
             
             f &= ~(FLAG_SIGN | FLAG_HCARRY | FLAG_NEG);
+      	// Undocumented F3/F5: copy of bits 3/5 of the result
+      	if((aux & 0x08) != 0) f |= 0x08;
+      	else f &= ~0x08;
+      	if((aux & 0x20) != 0) f |= 0x20;
+      	else f &= ~0x20;
             counter -= 23;
             pc++;
           	break;
